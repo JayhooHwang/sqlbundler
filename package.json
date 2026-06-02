@@ -1,0 +1,39 @@
+{
+    "name": "sqlbundler",
+    "version": "1.0.0",
+    "description": "SQL script bundler for MySQL - merge table init scripts and versioned patch scripts into deployable SQL files.",
+    "keywords": [
+        "sql",
+        "mysql",
+        "bundler",
+        "database",
+        "migration",
+        "deploy"
+    ],
+    "homepage": "https://github.com/JayhooHwang/sqlbundler",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/JayhooHwang/sqlbundler.git"
+    },
+    "bugs": {
+        "url": "https://github.com/JayhooHwang/sqlbundler/issues"
+    },
+    "license": "MIT",
+    "bin": {
+        "sqlbundler-build": "./bin/build.js",
+        "sqlbundler-dev": "./bin/dev.js"
+    },
+    "dependencies": {
+        "glob": "^10.4.1"
+    },
+    "engines": {
+        "node": ">=14.0.0"
+    },
+    "files": [
+        "bin/",
+        "src/"
+    ],
+    "publishConfig": {
+        "access": "public"
+    }
+}
