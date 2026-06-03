@@ -1,6 +1,6 @@
 {
     "name": "sqlbundler",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "SQL script bundler for MySQL - merge table init scripts and versioned patch scripts into deployable SQL files.",
     "keywords": [
         "sql",
