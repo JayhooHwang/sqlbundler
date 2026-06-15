@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 const path = require('path');
 const { getArgs } = require('../src/lib/node-args.js');
 const { getConfig } = require('../src/config.js');
