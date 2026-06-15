@@ -15,37 +15,33 @@
 npm install --save-dev sqlbundler
 ```
 
-Or install globally:
-
-```bash
-npm install -g sqlbundler
-```
-
 ---
 
 ## Quick Start / 快速开始
 
-### 1. Project structure / 项目结构
+### 1. Project structure / 基础项目结构
 
 ```
 your-project/
-├── package.json             # version 字段将被 sqlbundler 自动读取
-├── sqlbundler.config.js     # 配置文件
+├── package.json             # version is auto-read by sqlbundler from package.json
+├── sqlbundler.config.js     # Config file
 ├── src/
 │   ├── init/
-│   │   ├── table/           # 建表脚本 (*.sql)
-│   │   └── data/            # 初始化数据 (*.sql)
-│   └── versions/            # 增量补丁版本目录
+│   │   ├── table/           # Table creation scripts (*.sql)
+│   │   └── data/            # Initial data scripts (*.sql)
+│   └── versions/            # Versioned patch directories
 │       ├── 1.0.0/
-│       │   ├── schema.sql   # 该版本的 DDL
-│       │   └── data.sql     # 该版本的 DML (可选)
+│       │   ├── schema.sql   # DDL for this version
+│       │   └── data.sql     # DML for this version (optional)
 │       ├── 1.1.0/
 │       │   └── schema.sql
 │       └── ...
-└── dist/                    # 构建输出目录
-    ├── init.sql             # 完整建库脚本
-    └── patch.sql            # 增量更新脚本
 ```
+
+* `src/init` is the **initial script directory** — scripts here are bundled into a single `init.sql` file for initializing an empty database.
+* `src/versions` is the **version iteration directory** — scripts here are bundled into a `patch.sql` file for updating a production database.
+* The file structure inside `src` is not fixed; the above is just the default layout. You can configure your own structure in `sqlbundler.config.js`.
+* The bundled output files are placed in the auto-generated `dist` directory by default.
 
 ### 2. Config file / 配置文件 (`sqlbundler.config.js`)
 
@@ -63,9 +59,7 @@ module.exports = {
 }
 ```
 
-> **Version auto-detection**: If `version` is not set in the config, sqlbundler automatically reads the `version` field from the project's `package.json`. You only need to maintain version in one place.
->
-> **版本自动读取**：配置中不写 `version` 时，自动从当前项目的 `package.json` 读取，一处维护即可。
+`patch.versions` specifies which version iterations will be bundled into the final `patch.sql` file.
 
 ### 3. Build / 构建
 
@@ -77,7 +71,22 @@ npx sqlbundler-build
 npx sqlbundler-build --config=sqlbundler.config.dev.js
 ```
 
+Or configure it in `package.json` and run with `npm run`:
+```json
+{
+  "name": "your_project",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "sqlbundler-build",
+    "build-dev": "sqlbundler-build --config=sqlbundler.config.dev.js",
+  },
+  ...
+}
+```
+
 Output:
+
 - `dist/init.sql` — full database initialization script
 - `dist/patch.sql` — incremental update script with version checks
 
@@ -92,6 +101,23 @@ npx sqlbundler-dev --which=init --config=sqlbundler.config.dev.js
 
 # Drop dev database / 删除开发库
 npx sqlbundler-dev --clean --config=sqlbundler.config.dev.js
+```
+Or configure it in `package.json` and run with `npm run`:
+
+```json
+{
+  "name": "your_project",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "sqlbundler-build",
+    "build-dev": "sqlbundler-build --config=sqlbundler.config.dev.js",
+    "dev": "sqlbundler-dev --which=patch --config=sqlbundler.config.dev.js",
+    "dev-init": "sqlbundler-dev --which=init --config=sqlbundler.config.dev.js",
+    "dev-clean": "sqlbundler-dev --clean --config=sqlbundler.config.dev.js",
+  },
+  ...
+}
 ```
 
 ---
@@ -109,7 +135,7 @@ npx sqlbundler-dev --clean --config=sqlbundler.config.dev.js
 | Argument | Description |
 |----------|-------------|
 | `--config=<path>` | Custom config file path (default: `sqlbundler.config.js`) |
-| `--which=init\|patch` | Run init or patch (default: `patch`) |
+| `--which=init|patch` | Run init or patch (default: `patch`) |
 | `--clean` | Drop the dev database only |
 
 ---
@@ -123,7 +149,7 @@ npx sqlbundler-dev --clean --config=sqlbundler.config.dev.js
 | `init.files` | `string[]` | `["./src/init/table/*.sql", "./src/init/data/*.sql"]` | Glob patterns for init SQL files |
 | `init.target` | `string` | `"init.sql"` | Output filename for init script |
 | `patch.path` | `string` | `"./src/versions"` | Directory containing versioned patch directories |
-| `patch.versions` | `(string\|object)[]` | `[]` | Version list to include (ordered) |
+| `patch.versions` | `(string|{ version:string, files:string[] })[]` | `[]` | Version list to include (ordered) |
 | `patch.files` | `string[]` | `["schema.sql", "data.sql"]` | Default filenames to look for in each version dir |
 | `patch.target` | `string` | `"patch.sql"` | Output filename for patch script |
 | `output.path` | `string` | `"./dist"` | Output directory |
@@ -149,6 +175,9 @@ dev: {
     execAfter:  ["./dev/after.sql"]    // SQL files to run after update
 }
 ```
+
+* The `sqlbundler-dev` command executes the generated scripts against the local database specified in the `dev` config.
+* If `recover` is configured, each `sqlbundler-dev` run restores the local dev database from the source database or recovery script specified in `recover`.
 
 ---
 
@@ -186,7 +215,7 @@ When deployed, `DeployProc_Main()` checks the current database version against e
 
 sqlbundler supports semantic versioning format: `X.Y.Z` or `X.Y.Z-N` (with pre-release number).
 
-Examples: `1.0.0`, `2.3.1-5`, `1.2.0-alpha`
+Examples: `1.0.0`, `2.3.1-5`
 
 The `DeployFun_ResolveVersion()` function in `patch.sql` converts version strings into comparable integers for the `IsLowVersion()` check during deployment.
 
